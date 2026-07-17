@@ -19,7 +19,7 @@ describe('ScoreManager', () => {
 
   it('update() with pipe scored → score increases, bestScore updates, localStorage saved', () => {
     const manager = new ScoreManager();
-    const bird = { x: 100 };
+    const bird = { x: 120, radius: 20 };
     const pipes = [{ x: 50, width: 40, scored: false }];
 
     manager.update(bird, pipes);
@@ -33,7 +33,7 @@ describe('ScoreManager', () => {
     localStorage.setItem('flappyBestScore', '10');
     const manager = new ScoreManager();
 
-    const bird = { x: 100 };
+    const bird = { x: 120, radius: 20 };
     const pipes = [{ x: 50, width: 40, scored: false }];
     manager.update(bird, pipes);
     manager.reset();
@@ -46,7 +46,7 @@ describe('ScoreManager', () => {
     localStorage.setItem('flappyBestScore', '5');
     const manager = new ScoreManager();
 
-    const bird = { x: 100 };
+    const bird = { x: 120, radius: 20 };
     const pipes = [{ x: 50, width: 40, scored: false }];
     manager.update(bird, pipes);
 
@@ -66,7 +66,7 @@ describe('ScoreManager', () => {
     expect(() => new ScoreManager()).not.toThrow();
 
     const manager = new ScoreManager();
-    const bird = { x: 100 };
+    const bird = { x: 120, radius: 20 };
     const pipes = [{ x: 50, width: 40, scored: false }];
     expect(() => manager.update(bird, pipes)).not.toThrow();
 

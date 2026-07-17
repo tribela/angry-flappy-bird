@@ -55,10 +55,10 @@ describe('SoundManager', () => {
     expect(sm.audioContext).toBe(mockAudioContext);
   });
 
-  it('init() with suspended state calls resume()', () => {
+  it('init() with suspended state calls resume()', async () => {
     mockAudioContext.state = 'suspended';
     const sm = new SoundManager();
-    sm.init();
+    await sm.init();
     expect(mockAudioContext.resume).toHaveBeenCalled();
     expect(sm.isInitialized).toBe(true);
   });

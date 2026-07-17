@@ -4,16 +4,14 @@ export class SoundManager {
     this.isInitialized = false;
   }
 
-  init() {
-    if (this.isInitialized) {
-      return;
-    }
+  async init() {
+    if (this.isInitialized) return;
 
     try {
       this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
 
       if (this.audioContext.state === 'suspended') {
-        this.audioContext.resume();
+        await this.audioContext.resume();
       }
 
       this.isInitialized = true;
@@ -46,21 +44,34 @@ export class SoundManager {
     return { oscillator, gainNode };
   }
 
+  _vibrate(pattern) {
+    try {
+      if (navigator.vibrate) {
+        navigator.vibrate(pattern);
+      }
+    } catch {}
+  }
+
   play(type) {
-    if (!this.isInitialized) {
-      return;
+    if (!this.audioContext) return;
+
+    if (this.audioContext.state === 'suspended') {
+      this.audioContext.resume();
     }
 
     try {
       switch (type) {
         case 'score':
           this._playTone(880, 1320, 'square', 0.1, 0.3);
+          this._vibrate(10);
           break;
         case 'launch':
           this._playTone(440, 220, 'square', 0.15, 0.3);
+          this._vibrate(5);
           break;
         case 'crash':
           this._playTone(200, 50, 'sawtooth', 0.3, 0.4);
+          this._vibrate(50);
           break;
       }
     } catch {

@@ -29,7 +29,7 @@ class ScoreManager {
 
   update(bird, pipes) {
     for (const pipe of pipes) {
-      if (!pipe.scored && bird.x > pipe.x + pipe.width) {
+      if (!pipe.scored && bird.x - bird.radius > pipe.x + pipe.width) {
         pipe.scored = true;
         this.score++;
         const prevBest = this.bestScore;
