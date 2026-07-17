@@ -62,10 +62,32 @@ dialog::backdrop {
   background: #444;
 }
 
-.share-button svg {
+.share-button.mastodon-button {
+  padding: 10px 14px;
+}
+
+.share-button.mastodon-button svg {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
+}
+
+.share-button.mastodon-button .icon-mastodon {
   fill: currentColor;
+}
+
+.share-button.mastodon-button .icon-misskey {
+  fill: currentColor;
+}
+
+.share-button.copy-button {
+  padding: 10px 14px;
+}
+
+.share-button.copy-button svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .share-close {
