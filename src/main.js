@@ -7,6 +7,12 @@ import { ScoreManager } from './score.js';
 import { UI } from './ui.js';
 import { Camera } from './camera.js';
 import { SoundManager } from './sound.js';
+import { ShareModal } from './shareModal.js';
+import { GameOverUI } from './gameOverUI.js';
+import { buildShareText, buildMastodonUrl, buildTwitterUrl } from './share.js';
+import { InstanceStorage } from './instanceStorage.js';
+import { writeClipboard } from './clipboard.js';
+import './share.css';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -28,6 +34,58 @@ bird.reset(canvas.width / 3, canvas.height / 2);
 const pipes = new PipeManager(canvas);
 const scoreManager = new ScoreManager();
 const soundManager = new SoundManager();
+const shareModal = new ShareModal();
+const gameOverUI = new GameOverUI(canvas);
+const instanceStorage = new InstanceStorage();
+
+gameOverUI.onRestart(() => {
+  restartGame();
+});
+
+gameOverUI.onShare(() => {
+  handleShare();
+});
+
+shareModal.onShareX(() => {
+  const score = scoreManager.getScore();
+  const lang = navigator.language || 'en';
+  const url = window.location.href;
+  const text = buildShareText(score, lang, url);
+  window.open(buildTwitterUrl(text), '_blank');
+});
+
+shareModal.onShareMastodon(() => {
+  const instance = shareModal.getInstanceInput();
+  if (!instance) {
+    shareModal.instanceInput.focus();
+    return;
+  }
+  instanceStorage.set(instance);
+  const score = scoreManager.getScore();
+  const lang = navigator.language || 'en';
+  const url = window.location.href;
+  const text = buildShareText(score, lang, url);
+  window.open(buildMastodonUrl(instance, text), '_blank');
+});
+
+shareModal.onCopy(() => {
+  const score = scoreManager.getScore();
+  const lang = navigator.language || 'en';
+  const url = window.location.href;
+  const text = buildShareText(score, lang, url);
+  writeClipboard(text).then(() => {
+    const originalText = shareModal.copyButton.textContent;
+    shareModal.copyButton.textContent = '복사됨!';
+    setTimeout(() => {
+      shareModal.copyButton.textContent = originalText;
+    }, 1500);
+  }).catch(() => {
+  });
+});
+
+shareModal.onClose(() => {
+  shareModal.hide();
+});
 
 const game = new Game(canvas, ctx);
 game.setBird(bird);
@@ -41,9 +99,27 @@ input.setOnPointerDown(() => {
 });
 
 let wasReady = true;
-let restartHoldTime = 0;
-const RESTART_HOLD_DURATION = 1.5;
 let crashSoundPlayed = false;
+let prevState = game.state;
+
+function handleShare() {
+  input.setEnabled(false);
+  const score = scoreManager.getScore();
+  const lang = navigator.language || 'en';
+  const url = window.location.href;
+  const text = buildShareText(score, lang, url);
+
+  if (navigator.share) {
+    navigator.share({ title: 'Angry Flappy Bird', text })
+      .catch(() => {
+        shareModal.setInstanceInput(instanceStorage.get() || '');
+        shareModal.show();
+      });
+  } else {
+    shareModal.setInstanceInput(instanceStorage.get() || '');
+    shareModal.show();
+  }
+}
 
 function restartGame() {
   bird.reset(canvas.width / 3, canvas.height / 2);
@@ -54,8 +130,8 @@ function restartGame() {
   camera.setOffset(canvas.width / 3);
   input.setEnabled(true);
   wasReady = true;
-  restartHoldTime = 0;
   crashSoundPlayed = false;
+  gameOverUI.hide();
   game.setState(GameState.READY);
 }
 
@@ -92,15 +168,27 @@ game.update = function(dt) {
   }
 
   if (this.state === GameState.GAME_OVER) {
-    if (input.isPointerPressed()) {
-      restartHoldTime += dt;
-      if (restartHoldTime >= RESTART_HOLD_DURATION) {
-        restartGame();
-      }
-    } else {
-      restartHoldTime = 0;
-    }
+    // Game over state handled by GameOverUI DOM buttons
   }
+
+  if (this.state === GameState.GAME_OVER && prevState !== GameState.GAME_OVER) {
+    if (!crashSoundPlayed) {
+      soundManager.play('crash');
+      crashSoundPlayed = true;
+    }
+    input.setEnabled(false);
+    gameOverUI.show(
+      scoreManager.getScore(),
+      scoreManager.getBestScore(),
+      scoreManager.getScore() > 0 && scoreManager.getScore() >= scoreManager.getBestScore()
+    );
+  }
+
+  if (this.state !== GameState.GAME_OVER && prevState === GameState.GAME_OVER) {
+    gameOverUI.hide();
+  }
+
+  prevState = this.state;
 };
 
 game.render = function() {
@@ -129,10 +217,6 @@ game.render = function() {
   }
   if (this.state === GameState.PLAYING) {
     UI.renderScore(ctx, scoreManager.getScore(), scoreManager.getBestScore());
-  }
-  if (this.state === GameState.GAME_OVER) {
-    UI.renderGameOver(ctx, scoreManager.getScore(), scoreManager.getBestScore());
-    UI.renderRestart(ctx, restartHoldTime / RESTART_HOLD_DURATION);
   }
 
   input.renderDragVisual(ctx);
