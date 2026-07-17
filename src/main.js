@@ -6,6 +6,7 @@ import { checkBirdVsPipes, checkBirdVsFloor, checkBirdVsCeiling } from './collis
 import { ScoreManager } from './score.js';
 import { UI } from './ui.js';
 import { Camera } from './camera.js';
+import { SoundManager } from './sound.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -26,19 +27,23 @@ bird.reset(canvas.width / 3, canvas.height / 2);
 
 const pipes = new PipeManager(canvas);
 const scoreManager = new ScoreManager();
+const soundManager = new SoundManager();
 
 const game = new Game(canvas, ctx);
 game.setBird(bird);
 
 const input = new InputHandler(canvas, bird, camera);
+input.setOnLaunch(() => {
+  soundManager.play('launch');
+});
+input.setOnPointerDown(() => {
+  soundManager.init();
+});
 
 let wasReady = true;
 let restartHoldTime = 0;
 const RESTART_HOLD_DURATION = 1.5;
-let pointerDown = false;
-
-canvas.addEventListener('pointerdown', () => { pointerDown = true; });
-canvas.addEventListener('pointerup', () => { pointerDown = false; });
+let crashSoundPlayed = false;
 
 function restartGame() {
   bird.reset(canvas.width / 3, canvas.height / 2);
@@ -50,6 +55,7 @@ function restartGame() {
   input.setEnabled(true);
   wasReady = true;
   restartHoldTime = 0;
+  crashSoundPlayed = false;
   game.setState(GameState.READY);
 }
 
@@ -67,10 +73,18 @@ game.update = function(dt) {
   if (this.state === GameState.PLAYING) {
     bird.update(dt);
     camera.follow(bird);
+    const prevScore = scoreManager.getScore();
     scoreManager.update(bird, pipes.pipes);
+    if (scoreManager.getScore() > prevScore) {
+      soundManager.play('score');
+    }
 
     if (checkBirdVsPipes(bird, pipes.pipes, pipes) ||
         checkBirdVsFloor(bird, canvas.height)) {
+      if (!crashSoundPlayed) {
+        soundManager.play('crash');
+        crashSoundPlayed = true;
+      }
       this.setState(GameState.GAME_OVER);
       input.setEnabled(false);
     }
@@ -78,7 +92,7 @@ game.update = function(dt) {
   }
 
   if (this.state === GameState.GAME_OVER) {
-    if (pointerDown) {
+    if (input.isPointerPressed()) {
       restartHoldTime += dt;
       if (restartHoldTime >= RESTART_HOLD_DURATION) {
         restartGame();
@@ -132,4 +146,4 @@ window.bird = bird;
 window.pipes = pipes;
 window.GameState = GameState;
 
-console.log('Angry Flappy Bird initialized');
+window.addEventListener('beforeunload', () => soundManager.destroy());

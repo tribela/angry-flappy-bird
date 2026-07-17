@@ -7,11 +7,14 @@ class InputHandler {
     this.camera = camera;
 
     this.isDragging = false;
+    this._pointerPressed = false;
     this.startX = 0;
     this.startY = 0;
     this.currentX = 0;
     this.currentY = 0;
     this.enabled = true;
+    this.onLaunch = null;
+    this.onPointerDown = null;
 
     this.pointerDown = this.pointerDown.bind(this);
     this.pointerMove = this.pointerMove.bind(this);
@@ -24,7 +27,13 @@ class InputHandler {
   }
 
   pointerDown(e) {
+    this._pointerPressed = true;
     if (!this.enabled) return;
+    e.preventDefault();
+
+    if (this.onPointerDown) {
+      this.onPointerDown();
+    }
 
     const rect = this.canvas.getBoundingClientRect();
     this.startX = e.clientX - rect.left;
@@ -32,6 +41,7 @@ class InputHandler {
     this.currentX = this.startX;
     this.currentY = this.startY;
     this.isDragging = true;
+    e.target.setPointerCapture(e.pointerId);
   }
 
   pointerMove(e) {
@@ -43,6 +53,7 @@ class InputHandler {
   }
 
   pointerUp(e) {
+    this._pointerPressed = false;
     if (!this.isDragging || !this.enabled) return;
 
     let dx = this.currentX - this.startX;
@@ -59,9 +70,29 @@ class InputHandler {
       }
       const powerFactor = 3.5;
       this.bird.launch(-dx * powerFactor, -dy * powerFactor);
+      if (this.onLaunch) {
+        this.onLaunch();
+      }
     }
 
     this.isDragging = false;
+    e.target.releasePointerCapture(e.pointerId);
+  }
+
+  isPointerDown() {
+    return this.isDragging;
+  }
+
+  isPointerPressed() {
+    return this._pointerPressed;
+  }
+
+  setOnLaunch(callback) {
+    this.onLaunch = callback;
+  }
+
+  setOnPointerDown(callback) {
+    this.onPointerDown = callback;
   }
 
   renderDragVisual(ctx) {
@@ -102,6 +133,7 @@ class InputHandler {
     this.enabled = enabled;
     if (!enabled) {
       this.isDragging = false;
+      this._pointerPressed = false;
     }
   }
 
